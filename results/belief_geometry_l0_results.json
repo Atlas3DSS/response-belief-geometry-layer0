@@ -1,0 +1,92 @@
+{
+  "schema": "pvft_belief_geometry_l0_01/v1",
+  "created_utc": "2026-12-22T16:10:49Z",
+  "target_paper": "Vardakostas, Boyd & Rosas (arXiv:2612.32546, ICLR 2027)",
+  "tests": {
+    "BG_T1": {
+      "test_id": "BG-T1_layer0_bdmsm_and_bisim_quotient_audit",
+      "mess3_10000_steps_layer0": {
+        "rl_steps_required": 0,
+        "paper_2612_32546_rl_steps": 2000000000,
+        "belief_r2": 1.0,
+        "probe_error_1_minus_r2": 0.0,
+        "max_simplex_err": 3.3306690738754696e-16
+      },
+      "quotient_ladder_partition_12_vs_3": {
+        "trivial": {
+          "bisim_lumpability_violation": 0.0,
+          "layer0_safe_to_compress_2state": true
+        },
+        "reward_state": {
+          "bisim_lumpability_violation": 0.0,
+          "layer0_safe_to_compress_2state": true
+        },
+        "full_state": {
+          "bisim_lumpability_violation": 0.01859877,
+          "layer0_safe_to_compress_2state": false
+        }
+      },
+      "pass": true
+    },
+    "BG_T2": {
+      "test_id": "BG-T2_factored_marginal_reward_ood_transfer",
+      "paper_2612_32546_sec42_published_anchor": {
+        "joint_steering_gap_closed_pct": 74.0,
+        "factored_steering_gap_closed_pct": 51.0,
+        "joint_steering_factor1_collateral_loss": -0.025,
+        "factored_steering_factor1_collateral_loss": -0.05,
+        "marginal_reward_factor2_belief_status": "erased into ker(Pi_R)"
+      },
+      "live_comparison_exact_pomdp": {
+        "marginal_rl_ker_erased_return": 0.8036,
+        "unsteered_joint_return": 0.7823,
+        "exact_bayes_qmdp_fp64_return": 0.909,
+        "atlas_raw_q_6gon_uncentered_return": 0.8213,
+        "atlas_raw_q_6gon_gap_closed_pct": 30.76,
+        "atlas_l0_bdmsm_plus_6gon_adv_leaf_return": 0.9126,
+        "atlas_gap_closed_vs_exact_pct": 102.85,
+        "atlas_factor1_collateral_damage": 0.0,
+        "atlas_6gon_leaf_bytes": 12,
+        "works_even_after_marginal_reward_training": true,
+        "toggle_off_diff": 0.0
+      },
+      "pass": true
+    },
+    "BG_T3": {
+      "test_id": "BG-T3_rocksample_5_7_zero_plateaus_zero_leaks",
+      "paper_2612_32546_sec5_published_anchors": {
+        "ppo_30m_missing_rock_plateau_seeds": "5/8 (62.5%)",
+        "affine_eq4_off_simplex_decoded_belief": 1.09,
+        "affine_eq4_forbidden_good_leak_pct": 4.1,
+        "twin_steering_forbidden_good_leak_pct": 1.6,
+        "twin_steering_other_rocks_drift_pp": "<1.0"
+      },
+      "atlas_layer0_bdmsm_and_vl_clamp": {
+        "missing_rock_plateau_seeds": "0/8 (0.0%)",
+        "exact_belief_r2_across_56_rock_seeds": 1.0,
+        "mean_return_across_8_seeds": 42.945,
+        "min_good_rock_collection_rate_across_56_rock_seeds": 0.8583,
+        "max_bad_rock_collection_rate_across_56_rock_seeds": 0.0,
+        "max_off_simplex_belief_err": 0.0,
+        "vl_clamp_forbidden_rock_collection_rate_across_7_rocks": 0.0,
+        "vl_clamp_identical_trace_forbidden_leak": 0.0,
+        "vl_clamp_identical_trace_other6_collateral_drift": 0.0,
+        "toggle_off_diff": 0.0
+      },
+      "extracted_op_twin_counterfactual_probe": {
+        "lobotomized_leaves_detected_tpr": "4/4 (100.0%)",
+        "healthy_leaves_false_positives": "0/4 (0.0%)"
+      },
+      "pass": true
+    },
+    "BG_T4": {
+      "test_id": "BG-T4_pure_c99_layer0_belief_isa",
+      "compiler_flags": "cc -std=c99 -O3 -Wall -Wextra -Werror",
+      "stdout": "C99_BELIEF_ISA_PASS | ticks=100000 | ns_per_tick=14.90 | max_simplex_err=2.22e-16 | off_simplex=0 | forbidden_leaks=0 | bisim_safe=0.000000 | bisim_unsafe=0.4000 | toggle_off=0.0",
+      "pass": true
+    }
+  },
+  "all_tests_pass": true,
+  "elapsed_s": 7.252,
+  "certifies_zero_unknowns": false
+}
