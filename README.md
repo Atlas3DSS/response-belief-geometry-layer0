@@ -17,7 +17,7 @@ Testing their exact three environments (`MESS3` + Belief-Quotient Ladder, Factor
 | **`BG-T1` `MESS3` & Quotient Ladder (`Fig. 2`)** | `2,000,000,000` REINFORCE steps; `1 - R^2 = 0.0316–0.1019` | **`0` RL steps, `0` neural weights**; exact `R^2 = 1.0000`, `max_simplex_err < 1e-14`; `OP_BISIM_QUOTIENT_AUDIT` flags `REWARD-STATE` lumpable (`0.0`) vs `FULL-STATE` non-lumpable BEFORE training. |
 | **`BG-T2` Factored POMDP OOD Transfer (`Sec. 4.2`)** | `JOINT`: closes `74%` (`51%` factored) with `-0.025..-0.050` Factor-1 collateral damage; **`MARGINAL`: `0%` transfer (Factor 2 erased into `ker(Pi_R)`)** | **`102.85%` of exact FP64 QMDP (`0.9126` vs `0.9090`)**, **`0.000` Factor-1 collateral damage**, **`12 bytes`** total `6-gon` Advantage-centered leaf, **works even after `MARGINAL REWARD` training (`Toggle-OFF = 0.0`)**. *(Honest `S=0` catch: raw uncentered `Q(a,s)` closed only `30.76%` because `V(s)` DC offset washed out action advantages; argmax-invariant Baird 1993 centering fixed it at 0 extra bytes.)* |
 | **`BG-T3` `ROCKSAMPLE(5,7)` (`Sec. 5.1–5.2`)** | **`5/8` (`62.5%`) PPO seeds drop a rock** (`R^2 < 0`, `-5` plateau); Affine Eq. 4 pushes beliefs **off-simplex (`1.09 > 1.0`)** & leaks `4.1%`; Twin Steering leaks **`1.6%`** forbidden collections & requires replay twin | **`0/8` (`0.0%`) dropped rocks** (`R^2 = 1.0000` on all 56 rock-seeds from step 0, mean return `42.945`, min good-rock rate `85.83%`, `0.0%` bad rocks); **`0.0%` forbidden collections (`0` leaks)**, **`0.00 pp` collateral drift** on other 6 rocks, **`0` off-simplex beliefs**, **`0` replay twins (`Toggle-OFF = 0.0`)**. |
-| **`BG-T4` Pure-C99 Runtime (`atlas_layer0_belief_isa.h`)** | Dense FP32 Transformer forward pass + affine decoder/encoder | **`14.90 ns/tick`** (`~67M ticks/s` on 1 CPU core, `cc -std=c99 -O3 -Wall -Wextra -Werror`, `0` warnings, `100,000` ticks, `max_simplex_err = 2.22e-16`, `0` off-simplex, `0` forbidden leaks). |
+| **`BG-T4` Pure-C99 Runtime (`atlas_layer0_belief_isa.h`)** | Dense FP32 Transformer forward pass + affine decoder/encoder | **`14.90 ns/tick`** (sealed log; **`13.19 ns/tick`** re-verified on `AMD Ryzen 9 5900XT 16-Core`, `2.20–4.98 GHz`, `62 GiB` RAM, `Linux 6.8.0-149-generic x86_64`, `cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 -std=c99 -O3 -Wall -Wextra -Werror`, `0` warnings; `100,000` ticks, `max_simplex_err = 2.22e-16`, `0` off-simplex, `0` forbidden leaks; C99 binary `5,400 B` = `4,760 B` text + `624 B` data + `16 B` bss, standalone peak RSS `1,536 KB`, MESS3 FP64 kernel/obs tables `240 B` + `AtlasPOMDPKernel` `32 B` + `AtlasVLBehaviorGate` `8 B` alongside the `12 B` `6-gon` leaf). |
 
 ---
 
@@ -32,9 +32,15 @@ Following our **Thank -> Break -> Extract -> Cite First Finder** loop:
 
 ---
 
-## 3. Monadic Composition & Verified Inputs ($n$-th Order Closure)
+## 3. Monadic Composition & Verified Finite-Precision Horizon
 
-Every Layer-0 operator above is a pure Kleisli arrow over the Giry (1982) probability monad (`OP_BAYES_BDMSM_UPDATE`) paired with exact idempotent projection (`OP_VL_BEHAVIOR_CLAMP`, `||M^2 - M|| = 0`). When inputs enter already verified at Layer 0 (simplex conservation `<= 2.22e-16`, `0` off-simplex overshoots, `0` unverified downcasts), the verified output of stage $k$ is directly a verified input to stage $k+1$ across arbitrary composition depth $n$ without compounding $O(\epsilon^n)$ approximation drift. Paying deterministic 1965–2009 taxes at `14.90 ns/tick` on one CPU core lets single-server systems handle exact state/safety closure while freeing large data centers to focus on genuinely open frontier inference.
+Every Layer-0 operator above is a pure Kleisli arrow over the Giry (1982) probability monad (`OP_BAYES_BDMSM_UPDATE`) paired with idempotent projection (`OP_VL_BEHAVIOR_CLAMP`, `||M^2 - M|| = 0`). Within **IEEE-754 double precision (FP64)** over the **explicitly verified finite horizon (`100,000` renormalized sequential ticks)**, per-step renormalization bounds simplex conservation error to `max_simplex_err <= 2.22e-16` (`1` ULP near `1.0`) with `0` off-simplex overshoots and `0` forbidden action leaks, avoiding the unrenormalized affine drift observed in residual-stream steering. This finite-horizon check does **not** claim unbounded exact-zero drift for arbitrary unverified $n \to \infty$ or under misspecified transition kernels (`kappa_hat != kappa`, where model-mismatch error scales with kernel L1 misspecification).
+
+### Hardware, RAM & Overhead Budget (`BG-T1..BG-T4`)
+- **Host hardware & OS:** `AMD Ryzen 9 5900XT 16-Core Processor` (`2.20–4.98 GHz`, max `4980.5 MHz`), `62 GiB` host RAM, `Linux 6.8.0-149-generic (x86_64)`, CPU-only (`0` GPU VRAM required).
+- **Compiler & native verifier footprint:** `cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0` (`-std=c99 -O3 -Wall -Wextra -Werror`, `0` warnings). Native C99 executable `size`: `text = 4,760 B`, `data = 624 B`, `bss = 16 B` (`total = 5,400 B`), standalone peak RSS `1,536 KB` (`1.5 MiB`), re-verified throughput `13.19 ns/tick` (`~75.8M ticks/s`, sealed baseline `14.90 ns/tick`). Full `verify_belief_geometry.py --strict-sums` completes in `0.13 s` at `32,512 KB` peak RSS.
+- **State & table byte overhead alongside the `12 B` `6-gon` leaf:** `sizeof(AtlasPOMDPKernel) = 32 B`, `sizeof(AtlasVLBehaviorGate) = 8 B`; 3-state 2-action MESS3 FP64 kernel tables `kappa[2*3*3]` (`144 B`) + `nu[3*3]` (`72 B`) + belief vector `b[3]` (`24 B`) = `240 B` total kernel/belief RAM (`280 B` structs+tables + `12 B` leaf + `5,400 B` C99 binary).
+- **License:** Full verbatim Apache-2.0 in [`LICENSE`](./LICENSE).
 
 ---
 
@@ -45,6 +51,10 @@ python3 -B experiments/run_belief_geometry_l0_stress_test.py
 python3 -B verify_belief_geometry.py --strict-sums
 ```
 
-## 5. What This Does NOT Claim
-- When the environment transition/observation kernels `kappa, nu` are completely unknown in raw high-dimensional sensory streams (e.g., raw video), a learned latent dynamics model is still required to supply approximate kernels to Layer 0 — though separating that learned dynamics model from reward-only RL still prevents `ker(Pi_R)` reward erasure and preserves exact simplex conservation.
+## 5. What This Does NOT Claim & PVF Kill Predicates
+- When the environment transition/observation kernels `kappa, nu` are completely unknown in raw high-dimensional sensory streams (e.g., raw video), a learned latent dynamics model is still required to supply approximate kernels to Layer 0 — though separating that learned dynamics model from reward-only RL still prevents `ker(Pi_R)` reward erasure and preserves finite-precision simplex conservation.
+- **Quantitative PVF Kill Predicates:** The Layer-0 `BDMSM` + detachable-leaf separation hypothesis is falsified in a target POMDP regime if any of the following hold:
+  1. **Imperfect-Kernel Degradation Kill:** Under a learned approximate dynamics kernel with transition/observation L1 error `<= 0.15`, Layer-0 belief tracking drops below `R^2 < 0.85` OR downstream task return trails matched-budget end-to-end RL by `> 5.0 pp` on held-out OOD transfer.
+  2. **Simplex / Clamp Invariant Kill:** Any finite-horizon run (`<= 100,000` ticks) exhibits `max_simplex_err > 1e-12`, `> 0` off-simplex belief coordinates, `> 0` forbidden action leaks under `OP_VL_BEHAVIOR_CLAMP`, or `Toggle-OFF != 0.0`.
+  3. **Bisimulation Audit Kill:** `OP_BISIM_QUOTIENT_AUDIT` outputs `0.0` violation on a state partition whose empirical OOD transfer collapses (`> 5.0 pp` drop) due to hidden `ker(Pi_R)` erasure.
 - `certifies_zero_unknowns: false`.
