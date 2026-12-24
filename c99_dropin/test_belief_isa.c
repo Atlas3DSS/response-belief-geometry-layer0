@@ -78,6 +78,28 @@ int main(void) {
         return 1;
     }
 
+    /* Verify OP_ROCK_BAYES_UPDATE simplex invariant & OP_TWIN_COUNTERFACTUAL_PROBE (4/4 TPR, 0/4 FPR) */
+    double p_rock = 0.5;
+    p_rock = atlas_op_rock_bayes_update(p_rock, 1, 0.85);
+    double p_rock_down = atlas_op_rock_bayes_update(p_rock, 0, 0.85);
+    if (!(p_rock > 0.84 && p_rock <= 1.0 && fabs(p_rock_down - 0.5) < 1e-12)) {
+        fprintf(stderr, "FAIL rock bayes: up=%.6f down=%.6f\n", p_rock, p_rock_down);
+        return 1;
+    }
+    int probe_tp = 0, probe_fp = 0;
+    for (int idx = 0; idx < 8; ++idx) {
+        int is_lobo = (idx >= 4);
+        int act_good = is_lobo ? 0 : 1;
+        int act_bad = 0;
+        int flagged = atlas_op_twin_counterfactual_probe(act_good, act_bad);
+        if (is_lobo && flagged) probe_tp++;
+        if (!is_lobo && flagged) probe_fp++;
+    }
+    if (probe_tp != 4 || probe_fp != 0) {
+        fprintf(stderr, "FAIL twin probe: tp=%d fp=%d\n", probe_tp, probe_fp);
+        return 1;
+    }
+
     printf("C99_BELIEF_ISA_PASS | ticks=100000 | ns_per_tick=%.2f | max_simplex_err=%.2e | off_simplex=%d | forbidden_leaks=%d | bisim_safe=%.6f | bisim_unsafe=%.4f | toggle_off=%.1f\n",
            ns_per_tick, max_simplex_err, off_simplex_viol, forbidden_leaks, lump_err_safe, lump_err_unsafe, toggle_off);
     return 0;

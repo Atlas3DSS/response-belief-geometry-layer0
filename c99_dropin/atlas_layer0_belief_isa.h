@@ -192,6 +192,35 @@ static inline int atlas_op_vl_behavior_clamp(
     return 0;
 }
 
+/*
+ * OP_ROCK_BAYES_UPDATE: Exact 1D Bernoulli Bayes filter for independent rock qualities
+ * (ROCKSAMPLE(5,7) Sec. 5.1; 1 scalar FP64 state per rock = 56 bytes for 7 rocks).
+ * Guarantees output stays strictly inside [0.0, 1.0].
+ */
+static inline double atlas_op_rock_bayes_update(double p_good, int obs_good, double acc) {
+    double like_good = obs_good ? acc : (1.0 - acc);
+    double like_bad  = obs_good ? (1.0 - acc) : acc;
+    double num = p_good * like_good;
+    double den = num + (1.0 - p_good) * like_bad;
+    if (den <= 1e-15 || !isfinite(den)) {
+        return 0.5;
+    }
+    double out = num / den;
+    if (out < 0.0) out = 0.0;
+    if (out > 1.0) out = 1.0;
+    return out;
+}
+
+/*
+ * OP_TWIN_COUNTERFACTUAL_PROBE (Marks & Tegmark 2024; 2612.32546 Sec 5.2):
+ * Pre-deployment causal circuit breaker for candidate policy leaves.
+ * Given discrete decisions under paired counterfactual belief flips (high vs low),
+ * returns 1 if the leaf is causally invariant (lobotomized / ignores belief), 0 if healthy.
+ */
+static inline int atlas_op_twin_counterfactual_probe(int action_if_good, int action_if_bad) {
+    return (action_if_good == action_if_bad) ? 1 : 0;
+}
+
 #ifdef __cplusplus
 }
 #endif

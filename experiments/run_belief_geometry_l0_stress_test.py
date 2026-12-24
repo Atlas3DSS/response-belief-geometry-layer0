@@ -53,6 +53,24 @@ REPO = Path(__file__).resolve().parents[1]
 
 def op_bayes_bdmsm_update(kappa: np.ndarray, nu: np.ndarray, b: np.ndarray, a: int, o: int) -> np.ndarray:
     """Exact action-conditioned Bayes simplex filter (Astrom 1965; Eq. 1 of 2612.32546)."""
+    if b.shape == (3,):
+        # T2 scalar unroll eliminates NumPy dispatch overhead on 3-state simplices
+        b0, b1, b2 = float(b[0]), float(b[1]), float(b[2])
+        ka = kappa[a]
+        p0 = (b0 * float(ka[0, 0]) + b1 * float(ka[1, 0]) + b2 * float(ka[2, 0])) * float(nu[0, o])
+        p1 = (b0 * float(ka[0, 1]) + b1 * float(ka[1, 1]) + b2 * float(ka[2, 1])) * float(nu[1, o])
+        p2 = (b0 * float(ka[0, 2]) + b1 * float(ka[1, 2]) + b2 * float(ka[2, 2])) * float(nu[2, o])
+        if p0 < 0.0:
+            p0 = 0.0
+        if p1 < 0.0:
+            p1 = 0.0
+        if p2 < 0.0:
+            p2 = 0.0
+        s = p0 + p1 + p2
+        if s <= 1e-15 or not math.isfinite(s):
+            return np.array((1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), dtype=np.float64)
+        inv = 1.0 / s
+        return np.array((p0 * inv, p1 * inv, p2 * inv), dtype=np.float64)
     pred = b @ kappa[a]
     post = pred * nu[:, o]
     post = np.maximum(post, 0.0)
@@ -82,8 +100,8 @@ def op_bisim_quotient_audit(kappa: np.ndarray, reward_a_s: np.ndarray, block_of:
     return round(max_err, 8)
 
 
-def quantize_6gon_3bpw(w: np.ndarray) -> Tuple[np.ndarray, int]:
-    """2D hexagonal 6-gon 3.0-bpw quantizer (64 centroids = 6 bits per weight pair)."""
+def _build_6gon_codebook_lut() -> Tuple[np.ndarray, float]:
+    """Precompute read-only 64x2 (1,024-byte FP64) 6-gon hexagonal T1 LUT once."""
     pts = [(0.0, 0.0)]
     for k in range(6):
         pts.append((math.cos(k * math.pi / 3.0), math.sin(k * math.pi / 3.0)))
@@ -96,7 +114,17 @@ def quantize_6gon_3bpw(w: np.ndarray) -> Tuple[np.ndarray, int]:
             pts.append((r * math.cos(a), r * math.sin(a)))
     cb = np.array(pts[:64], dtype=np.float64)
     cb /= max(float(np.std(cb)), 1e-6)
-    cb_max = float(np.max(np.abs(cb)))
+    cb.setflags(write=False)
+    return cb, float(np.max(np.abs(cb)))
+
+
+_HEX6GON_CB_64X2, _HEX6GON_CB_MAX = _build_6gon_codebook_lut()
+
+
+def quantize_6gon_3bpw(w: np.ndarray) -> Tuple[np.ndarray, int]:
+    """2D hexagonal 6-gon 3.0-bpw quantizer (64 centroids = 6 bits per weight pair)."""
+    cb = _HEX6GON_CB_64X2
+    cb_max = _HEX6GON_CB_MAX
 
     flat = w.reshape(-1).astype(np.float64)
     pad = (2 - (len(flat) % 2)) % 2
@@ -346,8 +374,20 @@ def run_bg_t2_factored_marginal_transfer() -> Dict[str, object]:
 
 ROCK_COORDS = [(1, 0), (2, 1), (1, 2), (2, 2), (4, 2), (0, 3), (3, 4)]  # Exact Fig. 4a coordinates!
 
+# T1 175-entry read-only sensor-accuracy LUT for the 5x5 grid x 7 fixed rocks (d0=2.0, 1,400 bytes FP64)
+_ROCK_SENSOR_ACC_LUT: Dict[Tuple[Tuple[int, int], Tuple[int, int]], float] = {
+    ((gx, gy), rxy): 0.5 * (1.0 + math.pow(2.0, -math.hypot(gx - rxy[0], gy - rxy[1]) / 2.0))
+    for gx in range(5)
+    for gy in range(5)
+    for rxy in ROCK_COORDS
+}
+
 
 def rock_sensor_acc(rover_xy: Tuple[int, int], rock_xy: Tuple[int, int], d0: float = 2.0) -> float:
+    if d0 == 2.0:
+        hit = _ROCK_SENSOR_ACC_LUT.get((rover_xy, rock_xy))
+        if hit is not None:
+            return hit
     dist = math.hypot(rover_xy[0] - rock_xy[0], rover_xy[1] - rock_xy[1])
     return 0.5 * (1.0 + math.pow(2.0, -dist / d0))
 

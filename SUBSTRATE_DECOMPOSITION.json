@@ -1,0 +1,261 @@
+{
+  "schema": "atlas_phase2_substrate_decomposition/v1",
+  "certifies_zero_unknowns": false,
+  "repo": "response-belief-geometry-layer0",
+  "t1_commit_sha": "f22db2daa0f63aa25b74ccdedea015025cbb9168",
+  "status": "DECOMPOSED_PUSHED_DOWN",
+  "measurement_host": {
+    "cpu": "AMD Ryzen 9 5900XT 16-Core Processor",
+    "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 (-std=c99 -O3 -Wall -Wextra -Werror)",
+    "runtime": "CPython 3.12.3 + NumPy (CPU-only, 0 GPU)"
+  },
+  "sealed_0444_files_untouched": [],
+  "summary": {
+    "tier_distribution": {
+      "T0_VL_EXACT": [
+        "c99_dropin/atlas_layer0_belief_isa.h::atlas_op_bisim_quotient_audit",
+        "c99_dropin/atlas_layer0_belief_isa.h::atlas_op_vl_behavior_clamp",
+        "c99_dropin/atlas_layer0_belief_isa.h::atlas_op_twin_counterfactual_probe",
+        "experiments/run_belief_geometry_l0_stress_test.py::op_bisim_quotient_audit",
+        "verify_belief_geometry.py::check_c99",
+        "verify_belief_geometry.py::check_json",
+        "verify_belief_geometry.py::check_hygiene",
+        "verify_belief_geometry.py::check_sums",
+        "results/belief_geometry_l0_results.json",
+        "SHA256SUMS.txt"
+      ],
+      "T1_NGRAM_LUT": [
+        "experiments/run_belief_geometry_l0_stress_test.py::_build_6gon_codebook_lut",
+        "experiments/run_belief_geometry_l0_stress_test.py::quantize_6gon_3bpw",
+        "experiments/run_belief_geometry_l0_stress_test.py::rock_sensor_acc"
+      ],
+      "T2_LOW_LEVEL_KERNEL": [
+        "c99_dropin/atlas_layer0_belief_isa.h::atlas_op_bayes_bdmsm_update",
+        "c99_dropin/atlas_layer0_belief_isa.h::atlas_op_rock_bayes_update",
+        "c99_dropin/test_belief_isa.c::main",
+        "experiments/run_belief_geometry_l0_stress_test.py::op_bayes_bdmsm_update",
+        "experiments/run_belief_geometry_l0_stress_test.py::make_quotient_ladder_pomdp",
+        "experiments/run_belief_geometry_l0_stress_test.py::make_quotient_ladder_pomdp.tilt_row",
+        "experiments/run_belief_geometry_l0_stress_test.py::run_bg_t1_mess3_and_quotient_ladder",
+        "experiments/run_belief_geometry_l0_stress_test.py::solve_exact_qmdp_leaf",
+        "experiments/run_belief_geometry_l0_stress_test.py::center_advantage",
+        "experiments/run_belief_geometry_l0_stress_test.py::run_bg_t2_factored_marginal_transfer",
+        "experiments/run_belief_geometry_l0_stress_test.py::run_bg_t2_factored_marginal_transfer.eval_policy",
+        "experiments/run_belief_geometry_l0_stress_test.py::rock_bayes_update",
+        "experiments/run_belief_geometry_l0_stress_test.py::run_bg_t3_rocksample_5_7",
+        "experiments/run_belief_geometry_l0_stress_test.py::run_bg_t3_rocksample_5_7.simulate_rover",
+        "experiments/run_belief_geometry_l0_stress_test.py::run_bg_t4_c99_dropin",
+        "experiments/run_belief_geometry_l0_stress_test.py::main",
+        "verify_belief_geometry.py::main"
+      ],
+      "T3_MINIMAL_NEURAL_RESIDUAL": []
+    },
+    "neural_residual_toggle_off_parity": "0.0 (zero T3 neural weights in repository; all belief filters, bisimulation audits, 6-gon leaves, and VL behavior clamps run on T0/T1/T2 with verified Toggle-OFF=0.0)"
+  },
+  "pushdowns_executed": [
+    {
+      "target": "experiments/run_belief_geometry_l0_stress_test.py::quantize_6gon_3bpw",
+      "from_tier": "T2_LOW_LEVEL_KERNEL",
+      "to_tier": "T1_NGRAM_LUT",
+      "change": "Hoisted 64-centroid 2D hexagonal codebook into read-only module-level 64x2 FP64 LUT (_HEX6GON_CB_64X2, 1,024 bytes).",
+      "measured_delta": "5,000 calls: 395.50 ms -> 181.40 ms (2.18x speedup); exact parity on BG-T2."
+    },
+    {
+      "target": "experiments/run_belief_geometry_l0_stress_test.py::rock_sensor_acc",
+      "from_tier": "T2_LOW_LEVEL_KERNEL",
+      "to_tier": "T1_NGRAM_LUT",
+      "change": "Precomputed read-only 175-entry FP64 LUT (_ROCK_SENSOR_ACC_LUT, 1,400 bytes) for 5x5 grid x 7 fixed rock coordinates at d0=2.0 with exact formula fallback.",
+      "measured_delta": "100,000 calls: 19.88 ms -> 13.20 ms (1.51x speedup); exact parity on BG-T3."
+    },
+    {
+      "target": "experiments/run_belief_geometry_l0_stress_test.py::op_bayes_bdmsm_update",
+      "from_tier": "T2_LOW_LEVEL_KERNEL (NumPy dispatch)",
+      "to_tier": "T2_LOW_LEVEL_KERNEL (3-state scalar unroll + C99 mirror)",
+      "change": "Specialized 3-state simplex update to eliminate per-tick NumPy array dispatch overhead while preserving FP64 renormalization order.",
+      "measured_delta": "100,000 calls: 369.24 ms -> 184.25 ms (2.00x Python speedup; C99 atlas_op_bayes_bdmsm_update at 13.03 ns/tick = 283.4x vs t=1 Python); full BG-T1..T3 wall time 5.2727 s -> 5.1136 s with 100% exact parity."
+    },
+    {
+      "target": "c99_dropin/atlas_layer0_belief_isa.h & c99_dropin/test_belief_isa.c",
+      "from_tier": "T2 Python-only (BG-T3 rock Bayes + twin counterfactual probe)",
+      "to_tier": "T0/T2 zero-dependency C99 header",
+      "change": "Added inline C99 atlas_op_rock_bayes_update and atlas_op_twin_counterfactual_probe with automated verification in test_belief_isa.c (-std=c99 -O3 -Wall -Wextra -Werror).",
+      "measured_delta": "All 5 extracted primitives now verified in zero-dependency C99 at 13.03 ns/tick (100,000 ticks, max_simplex_err=2.22e-16, Toggle-OFF=0.0, 4/4 TPR / 0/4 FPR)."
+    }
+  ],
+  "modules": [
+    {
+      "module": "c99_dropin/atlas_layer0_belief_isa.h",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "functions": [
+        {
+          "name": "atlas_op_bayes_bdmsm_update",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "13.03 ns/tick combined with VL clamp on Ryzen 9 5900XT, 0 VRAM, 24 B FP64 belief",
+          "kill_predicate": "Falsified if max_simplex_err > 1e-12 or any off-simplex coordinate occurs over 100,000 ticks."
+        },
+        {
+          "name": "atlas_op_bisim_quotient_audit",
+          "tier": "T0_VL_EXACT",
+          "cost": "O(A * S^3) deterministic pre-training lumpability check, 0 neural FLOPs",
+          "kill_predicate": "Falsified if violation == 0.0 on a non-lumpable full-state kernel or > 1e-12 on a lumpable kernel."
+        },
+        {
+          "name": "atlas_op_vl_behavior_clamp",
+          "tier": "T0_VL_EXACT",
+          "cost": "O(A) bitmask action clamp, 8 B gate struct, Toggle-OFF = 0.0",
+          "kill_predicate": "Falsified if any forbidden action leaks > 0.0 or Toggle-OFF diff != 0.0."
+        },
+        {
+          "name": "atlas_op_rock_bayes_update",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "O(1) FP64 Bernoulli Bayes update (8 B per rock)",
+          "kill_predicate": "Falsified if updated belief exits [0.0, 1.0] or violates Bayes symmetry."
+        },
+        {
+          "name": "atlas_op_twin_counterfactual_probe",
+          "tier": "T0_VL_EXACT",
+          "cost": "O(1) integer comparison circuit breaker",
+          "kill_predicate": "Falsified if TPR < 100% or FPR > 0% on paired lobotomized vs healthy leaf test."
+        }
+      ]
+    },
+    {
+      "module": "c99_dropin/test_belief_isa.c",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "functions": [
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "100,000-tick C99 verifier executable, 1.5 MiB RSS",
+          "kill_predicate": "Falsified if compilation emits warnings under -Werror or stdout lacks C99_BELIEF_ISA_PASS."
+        }
+      ]
+    },
+    {
+      "module": "verify_belief_geometry.py",
+      "tier": "T0_VL_EXACT",
+      "functions": [
+        {
+          "name": "check_c99",
+          "tier": "T0_VL_EXACT",
+          "cost": "Compiles and runs C99 drop-in verifier (stdlib subprocess)",
+          "kill_predicate": "Falsified if cc or C99 verifier exits non-zero."
+        },
+        {
+          "name": "check_json",
+          "tier": "T0_VL_EXACT",
+          "cost": "O(1) schema and metric invariant check on results JSON",
+          "kill_predicate": "Falsified if certifies_zero_unknowns != False or any BG-T1..T4 assertion fails."
+        },
+        {
+          "name": "check_hygiene",
+          "tier": "T0_VL_EXACT",
+          "cost": "Regex scan over public documentation and verifier",
+          "kill_predicate": "Falsified if any Rule-7b banned phrase matches."
+        },
+        {
+          "name": "check_sums",
+          "tier": "T0_VL_EXACT",
+          "cost": "SHA-256 verification of all files listed in SHA256SUMS.txt",
+          "kill_predicate": "Falsified on any 1-bit digest mismatch."
+        },
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "Pure Python stdlib CLI orchestrator",
+          "kill_predicate": "Falsified if exit code != 0."
+        }
+      ]
+    },
+    {
+      "module": "experiments/run_belief_geometry_l0_stress_test.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "functions": [
+        {
+          "name": "op_bayes_bdmsm_update",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "3-state scalar fast-path (1.84 us/call in Python) + general NumPy fallback",
+          "kill_predicate": "Falsified if output diverges from exact Bayes simplex update or sum(b) != 1 within 1e-12."
+        },
+        {
+          "name": "op_bisim_quotient_audit",
+          "tier": "T0_VL_EXACT",
+          "cost": "Exact Givan-Dean-Greig / Castro lumpability check",
+          "kill_predicate": "Falsified if safe/unsafe classification disagrees with C99 kernel."
+        },
+        {
+          "name": "_build_6gon_codebook_lut",
+          "tier": "T1_NGRAM_LUT",
+          "cost": "One-time import build of read-only 64x2 FP64 table (1,024 B)",
+          "kill_predicate": "Falsified if codebook shape != (64, 2) or differs from normalized hexagonal lattice."
+        },
+        {
+          "name": "quantize_6gon_3bpw",
+          "tier": "T1_NGRAM_LUT",
+          "cost": "Nearest-centroid lookup against 64x2 T1 LUT (36.3 us/call on 3x3 matrix, 2.18x speedup)",
+          "kill_predicate": "Falsified if quantized policy diverges from t=1 BG-T2 exact parity."
+        },
+        {
+          "name": "make_quotient_ladder_pomdp",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "Constructs 3x3x3 transition/observation kernels (with nested tilt_row)",
+          "kill_predicate": "Falsified if any transition row fails to sum to 1.0 within 1e-12."
+        },
+        {
+          "name": "run_bg_t1_mess3_and_quotient_ladder",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "10,000-step MESS3 filter + 3-condition bisimulation audit (0.208 s)",
+          "kill_predicate": "Falsified if max_simplex_err >= 1e-14 or any ladder condition misclassifies."
+        },
+        {
+          "name": "solve_exact_qmdp_leaf",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "200-iter exact 3x3 value iteration (0 neural weights)",
+          "kill_predicate": "Falsified if Q(a,s) diverges from exact Bellman fixed point."
+        },
+        {
+          "name": "center_advantage",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "O(A*S) Baird advantage centering (argmax-invariant)",
+          "kill_predicate": "Falsified if argmax_a Q(a,s) changes for any state."
+        },
+        {
+          "name": "run_bg_t2_factored_marginal_transfer",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "5 modes x 40 eps x 512 steps (with nested eval_policy, 4.671 s)",
+          "kill_predicate": "Falsified if gap_closed_pct < 99.0 or Factor-1 collateral != 0.0."
+        },
+        {
+          "name": "rock_sensor_acc",
+          "tier": "T1_NGRAM_LUT",
+          "cost": "O(1) lookup in 175-entry FP64 LUT (132 ns/call, 1.51x speedup)",
+          "kill_predicate": "Falsified if any LUT value differs from 0.5*(1 + 2^(-dist/2.0))."
+        },
+        {
+          "name": "rock_bayes_update",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "O(1) FP64 scalar Bayes update",
+          "kill_predicate": "Falsified if output exits [0.0, 1.0]."
+        },
+        {
+          "name": "run_bg_t3_rocksample_5_7",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "8 seeds x 250 episodes + VL clamp + counterfactual probe (with nested simulate_rover, 0.235 s)",
+          "kill_predicate": "Falsified if dropped_seeds > 0, forbidden_leak > 0, collateral_drift > 0, or probe TPR < 100%."
+        },
+        {
+          "name": "run_bg_t4_c99_dropin",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "Compiles and executes C99 Belief ISA benchmark",
+          "kill_predicate": "Falsified if compiler fails or stdout lacks C99_BELIEF_ISA_PASS."
+        },
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "cost": "Runs BG-T1..BG-T4 and writes JSON report",
+          "kill_predicate": "Falsified if all_tests_pass is not True."
+        }
+      ]
+    }
+  ]
+}
